@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Görme engelli çocuklar için sesli, seçimli hikaye oyunu.">
+  <meta name="theme-color" content="#000000">
+  <title>Yarının Mimarları — Sesli Hikaye</title>
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+
+  <!-- Ekran okuyucuya sahne metinleri ve durum bildirimleri buradan duyurulur. -->
+  <div id="announcer" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+  <!-- Autoplay kilidini açan karşılama ekranı. İlk dokunuşa kadar üstte durur. -->
+  <div id="welcome" class="welcome">
+    <button type="button" id="welcome-button" class="welcome__button">
+      <span class="welcome__title">Yarının Mimarları</span>
+      <span class="welcome__hint">Başlamak için ekrana dokun</span>
+    </button>
+  </div>
+
+  <main id="game" class="game" hidden>
+    <p id="scene-text" class="scene-text"></p>
+
+    <div class="choices">
+      <button type="button" id="choice-left" class="choice choice--left" aria-keyshortcuts="ArrowLeft">
+        <span class="choice__side">Sol</span>
+        <span class="choice__text" id="choice-left-text"></span>
+      </button>
+
+      <button type="button" id="choice-right" class="choice choice--right" aria-keyshortcuts="ArrowRight">
+        <span class="choice__side">Sağ</span>
+        <span class="choice__text" id="choice-right-text"></span>
+      </button>
+    </div>
+
+    <button type="button" id="back-zone" class="back-zone" aria-keyshortcuts="Backspace">
+      Geri — bir önceki sahne
+    </button>
+  </main>
+
+  <div id="fatal" class="fatal" hidden role="alert"></div>
+
+  <script src="js/story-schema.js"></script>
+  <script src="js/audio-player.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

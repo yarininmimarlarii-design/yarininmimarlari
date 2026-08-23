@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "yeni-hikaye",
+  "title": "Yeni Sesli Hikaye",
+  "startNode": "giris",
+  "audioBasePath": "audio/",
+  "nodes": {
+    "giris": {
+      "text": "",
+      "audio": "giris.mp3",
+      "choices": [
+        {
+          "text": "",
+          "audio": "giris-sol.mp3",
+          "next": ""
+        },
+        {
+          "text": "",
+          "audio": "giris-sag.mp3",
+          "next": ""
+        }
+      ]
+    }
+  },
+  "layout": {
+    "giris": {
+      "x": 0,
+      "y": 0
+    }
+  }
+}

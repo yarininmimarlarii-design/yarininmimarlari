@@ -1,0 +1,124 @@
+# ==========================================
+# Çevre Değişkenleri ve Gizli Bilgiler (Secrets & Env)
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.template
+*.env
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+*.p12
+credentials.json
+secrets/
+id_rsa*
+
+# ==========================================
+# İşletim Sistemi Geçici Dosyaları (OS Files)
+# ==========================================
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+# ==========================================
+# Geliştirme Ortamı ve IDE Dosyaları (IDEs / Editors)
+# ==========================================
+# Visual Studio Code
+.vscode/
+*.code-workspace
+.history/
+
+# JetBrains (WebStorm, PyCharm, IntelliJ vb.)
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim / Emacs
+*.swp
+*.swo
+.#*
+
+# ==========================================
+# Python Geçici Dosyaları ve Sanal Ortamlar
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ==========================================
+# Node.js, Paket Yöneticileri ve Derleme Çıktıları
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-store/
+.turbo/
+.cache/
+dist/
+build/
+.next/
+
+# ==========================================
+# Loglar, Geçici ve Yedek Dosyalar
+# ==========================================
+*.log
+logs/
+*.tmp
+*.temp
+*.bak
+*.backup
+*.old
+*.orig
+*.stackdump
+
+# ==========================================
+# Arşiv ve Sıkıştırılmış Dosyalar
+# ==========================================
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+data/backups/
+*.backup.json
+

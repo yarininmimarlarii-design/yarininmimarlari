@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hikaye Editörü — Yarının Mimarları</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+
+<!-- Üst Araç Çubuğu (Toolbar) -->
+<header class="toolbar">
+  <div class="toolbar__brand">
+    <span class="toolbar__logo">🎧</span>
+    <div>
+      <h1 class="toolbar__title">Hikaye Editörü</h1>
+      <span class="toolbar__subtitle">Yarının Mimarları</span>
+    </div>
+  </div>
+
+  <div class="toolbar__view-switch">
+    <button type="button" class="view-btn is-active" id="btn-view-list">
+      <span>📋</span> Kolay Liste
+    </button>
+    <button type="button" class="view-btn" id="btn-view-graph">
+      <span>🗺️</span> Görsel Harita
+    </button>
+  </div>
+
+  <div class="toolbar__actions">
+    <!-- Yeni Hikaye Oluştur Butonu -->
+    <button type="button" class="button button--create-new" id="btn-create-new-story" title="Sıfırdan tertemiz yeni bir hikaye başlatır">
+      ✨ Yeni Hikaye Oluştur
+    </button>
+    <!-- Doğrudan Projeye Kaydet Butonu -->
+    <button type="button" class="button button--save-direct" id="btn-save-project" title="Hikayeyi doğrudan projedeki data/story.json dosyasına kaydeder. Dosya taşımaya gerek kalmaz!">
+      💾 Projeye Kaydet (data/story.json)
+    </button>
+    <button type="button" class="button button--accent" id="btn-preview" title="Oyunu tarayıcıda hemen test edin">
+      ▶️ Oyunu Test Et
+    </button>
+    <button type="button" class="button button--secondary" id="btn-audio-list" title="Seslendirmene verilecek Excel/CSV tablosunu indirir">
+      🎤 Ses Listesi İndir
+    </button>
+    <button type="button" class="button button--help" id="btn-help" title="Nasıl kullanılır rehberi">
+      ❓ Nasıl Kullanılır?
+    </button>
+  </div>
+</header>
+
+<!-- Aktif Hikaye ve Sürükle-Bırak Çubuğu (Active Story Bar) -->
+<section class="active-story-bar" id="active-story-bar" aria-label="Aktif Hikaye ve Dosya Yükleme">
+  <div class="active-story-info">
+    <span class="active-story-label">📁 Aktif Hikaye:</span>
+    <span class="active-story-badge" id="active-story-badge" title="Şu an editörde açık olan hikaye dosyası">data/story.json</span>
+    <span class="server-status-tag is-connected" id="server-status-tag" title="Yerel sunucu bağlı, tek tıkla diske kaydeder">
+      <span class="status-dot"></span>
+      <span id="server-status-text">Doğrudan Kayıt Aktif</span>
+    </span>
+  </div>
+
+  <!-- Sürükle-Bırak & Dosya Seç Dropzone -->
+  <div class="active-story-dropzone" id="active-story-dropzone" title="Hikaye JSON dosyasını buraya sürükleyip bırakın veya tıklayın">
+    <span class="dropzone-icon">📥</span>
+    <span class="dropzone-text">Hikaye JSON dosyasını buraya sürükleyin veya <label for="file-input" class="dropzone-link">seçin</label></span>
+    <input type="file" id="file-input" accept=".json,application/json" hidden>
+  </div>
+
+  <!-- Hızlı İşlem Düğmeleri -->
+  <div class="active-story-quick">
+    <button type="button" class="button button--tiny" id="btn-reload-project" title="data/story.json dosyasını projeden yeniden yükler">
+      🔄 Projeden Oku
+    </button>
+    <button type="button" class="button button--tiny" id="btn-sample" title="Örnek hazır test hikayesini yükler">
+      ✨ Örnek Yükle
+    </button>
+    <button type="button" class="button button--tiny" id="btn-download" title="story.json dosyasını yedek olarak bilgisayarınıza indirir">
+      📥 Yedek İndir
+    </button>
+    <button type="button" class="button button--tiny button--quiet" id="btn-new" title="Sıfırdan yeni boş bir hikaye başlatır">
+      ✨ Yeni Hikaye
+    </button>
+  </div>
+
+  <div class="active-story-status-msg" id="save-status" role="status" aria-live="polite"></div>
+</section>
+
+<main class="layout">
+
+  <!-- Sol Panel: Liste Modu veya Harita Modu -->
+  <section class="left-pane" aria-label="Sahneler">
+    
+    <div class="pane-bar">
+      <button type="button" class="button button--small button--primary" id="btn-add-node">
+        ➕ Yeni Sahne Ekle
+      </button>
+
+      <div class="search-wrap">
+        <input type="search" id="node-search" class="search" placeholder="Sahne ara..." aria-label="Sahnelerde ara">
+      </div>
+
+      <!-- Harita araçları (sadece harita modunda görünür) -->
+      <div class="graph-tools" id="graph-tools" hidden>
+        <button type="button" class="button button--small" id="btn-auto-layout" title="Sahneleri otomatik düzenle">
+          🪄 Otomatik Diz
+        </button>
+        <button type="button" class="button button--small" id="btn-fit" title="Tüm haritayı ekrana sığdır">
+          🔍 Sığdır
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. Liste Görünümü (Kolay ve sade liste) -->
+    <div class="list-view" id="list-view">
+      <div class="scene-cards" id="scene-cards"></div>
+    </div>
+
+    <!-- 2. Harita Görünümü (Görsel Graf Haritası) -->
+    <div class="graph" id="graph" tabindex="0" aria-label="Sahne haritası" hidden>
+      <div class="graph__viewport" id="graph-viewport">
+        <svg class="graph__edges" id="graph-edges" aria-hidden="true">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"></path>
+            </marker>
+          </defs>
+          <g id="edge-layer"></g>
+          <path id="drag-edge" class="edge edge--dragging" hidden></path>
+        </svg>
+        <div class="graph__nodes" id="graph-nodes"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- Sağ Panel: Seçili Sahneyi Düzenleme Formu + Canlı Kontroller -->
+  <aside class="sidebar">
+
+    <section class="pane form-pane" aria-labelledby="form-heading">
+      <div class="pane__head">
+        <div>
+          <h2 id="form-heading" class="pane__title">Sahne Düzenle</h2>
+          <span class="pane__subtitle" id="selected-node-indicator"></span>
+        </div>
+        <div class="pane__head-actions">
+          <button type="button" class="button button--small button--star" id="btn-set-start" title="Hikaye bu sahneyle başlasın">
+            ⭐ Başlangıç Yap
+          </button>
+          <button type="button" class="button button--small button--danger" id="btn-delete-node" title="Bu sahneyi sil">
+            🗑️ Sil
+          </button>
+        </div>
+      </div>
+
+      <div id="form-empty" class="empty">
+        <p>👈 Sol taraftan bir sahneye tıklayın veya <strong>"➕ Yeni Sahne Ekle"</strong> butonuna basın.</p>
+      </div>
+
+      <form id="node-form" class="form" hidden autocomplete="off">
+        
+        <div class="field">
+          <label class="field__label" for="node-id">Sahne Adı (Kimlik)</label>
+          <input type="text" id="node-id" class="field__input" placeholder="Örn: kus-evi, bahcede-bulusma">
+          <span class="field__hint">Türkçe karakter ve boşluk olmadan otomatik oluşturulur.</span>
+        </div>
+
+        <div class="field">
+          <div class="field__head">
+            <label class="field__label" for="node-text">Hikaye Metni (Çocuklara okunacak metin)</label>
+            <button type="button" class="btn-tts" id="btn-tts-scene" title="Metni tarayıcının Türkçe sesiyle dinle">
+              🔊 Dinle
+            </button>
+          </div>
+          <textarea id="node-text" class="field__input" rows="4" placeholder="Sahnenin hikayesini buraya yazın..."></textarea>
+          <span class="field__hint">Seslendirmenin yazılı halidir. Ekran okuyucu da bu metni kullanır.</span>
+        </div>
+
+        <div class="field field--compact">
+          <label class="field__label" for="node-audio">Sahne Ses Dosyası (.mp3)</label>
+          <div class="input-with-action">
+            <input type="text" id="node-audio" class="field__input" placeholder="sahne-adi.mp3">
+            <label class="button button--small" title="Bilgisayarınızdan MP3 ses dosyası seçin">
+              📁 MP3 Seç
+              <input type="file" id="scene-audio-file" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
+            </label>
+            <button type="button" class="btn-play-audio" id="btn-play-scene-audio" title="Bu MP3 dosyasını dinle" hidden>
+              ▶️ Çal
+            </button>
+            <button type="button" class="button button--small" id="btn-auto-audio-name" title="Metne göre dosya adını otomatik ata">
+              Otomatik Ad
+            </button>
+          </div>
+          <span class="field__hint">Klasörünüzdeki MP3 dosyasını doğrudan seçebilirsiniz.</span>
+        </div>
+
+        <div class="ending-box">
+          <label class="checkbox">
+            <input type="checkbox" id="node-ending">
+            <span class="checkbox__label">
+              <strong>🏁 Bu bir Final Sahnesidir</strong> (Hikaye burada biter, seçenek sunulmaz)
+            </span>
+          </label>
+        </div>
+
+        <div id="choices" class="choices-container"></div>
+      </form>
+    </section>
+
+    <!-- Sorunlar / Eksikler Kontrol Paneli -->
+    <section class="pane" aria-labelledby="issues-heading">
+      <div class="pane__head">
+        <h2 id="issues-heading" class="pane__title">Hikaye Kontrolü</h2>
+        <span class="badge" id="issue-count">0</span>
+      </div>
+      <ul class="issue-list" id="issue-list"></ul>
+    </section>
+
+    <!-- Ses Dosyaları Paneli -->
+    <section class="pane" aria-labelledby="audio-heading">
+      <div class="pane__head">
+        <h2 id="audio-heading" class="pane__title">Ses Dosyaları Durumu</h2>
+        <label class="button button--small" title="audio/ klasörünü seçip eksik MP3 var mı kontrol edin">
+          🔍 Klasörü Tara
+          <input type="file" id="audio-folder" webkitdirectory directory multiple hidden>
+        </label>
+      </div>
+      <div class="audio-report" id="audio-report"></div>
+    </section>
+
+  </aside>
+</main>
+
+<!-- Bildirim Toast Alanı -->
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<!-- Nasıl Kullanılır Yardım Modalı -->
+<div class="modal" id="help-modal" hidden>
+  <div class="modal__backdrop" id="modal-backdrop"></div>
+  <div class="modal__dialog">
+    <div class="modal__head">
+      <h2>❓ 3 Kolay Adımda Hikaye Hazırlama</h2>
+      <button type="button" class="modal__close" id="btn-close-help">&times;</button>
+    </div>
+    <div class="modal__body">
+      <div class="guide-step">
+        <div class="guide-step__num">1</div>
+        <div class="guide-step__content">
+          <h3>Sahneleri ve Seçenekleri Düzenleyin</h3>
+          <p>Mevcut hikayedeki sahneleri değiştirin veya <strong>"➕ Yeni Sahne Ekle"</strong> butonuna basarak yeni yollar ekleyin. Sol ve Sağ seçenekleri bağlayın.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <div class="guide-step__num">2</div>
+        <div class="guide-step__content">
+          <h3>"💾 Projeye Kaydet" Butonuna Basın</h3>
+          <p>İşiniz bittiğinde üstteki yeşil <strong>"💾 Projeye Kaydet (data/story.json)"</strong> butonuna basın. Hikayeniz <u>otomatik olarak</u> projedeki yerine kaydedilir. Dosya kopyalayıp yapıştırmakla uğraşmanıza gerek yoktur!</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <div class="guide-step__num">3</div>
+        <div class="guide-step__content">
+          <h3>Git Push Yapın ve Yayına Alın</h3>
+          <p>Değişikliği GitHub'a pushlayın (veya GitHub Desktop'tan <em>Commit & Push</em> yapın). GitHub Pages 1-2 dakika içinde oyunu canlıya alır.</p>
+        </div>
+      </div>
+
+      <div class="guide-tip">
+        <strong>💡 Aktif Hikaye / JSON Sürükle Bırak:</strong> Farklı bir hikaye JSON dosyasını üstteki <em>"Aktif Hikaye"</em> alanına sürükleyip bırakarak anında açabilirsiniz!
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="button button--primary" id="btn-modal-got-it">Anladım, Başla!</button>
+    </div>
+  </div>
+</div>
+
+<!-- Başarılı Kayıt Modalı -->
+<div class="modal" id="save-modal" hidden>
+  <div class="modal__backdrop" id="save-modal-backdrop"></div>
+  <div class="modal__dialog">
+    <div class="modal__head">
+      <h2>🎉 Başarıyla Kaydedildi!</h2>
+      <button type="button" class="modal__close" id="btn-close-save">&times;</button>
+    </div>
+    <div class="modal__body">
+      <div class="success-box">
+        <p class="success-title">✅ Hikaye doğrudan <strong>data/story.json</strong> dosyasına yazıldı!</p>
+        <p>Dosya taşıma veya kopyalama yapmanıza gerek yoktur.</p>
+      </div>
+      <div class="guide-box">
+        <h4>Şimdi ne yapmalısınız?</h4>
+        <ol>
+          <li>Projeyi GitHub'a gönderin (<strong>Commit & Push</strong>).</li>
+          <li>GitHub Pages 1-2 dakika içinde yeni hikayeyi canlıya alacaktır!</li>
+        </ol>
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="button button--primary" id="btn-save-got-it">Harika, Anladım</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/story-schema.js"></script>
+<script src="graph.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
