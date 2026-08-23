@@ -6,52 +6,58 @@
   "audioBasePath": "audio/",
   "nodes": {
     "giris": {
-      "text": "",
+      "text": "giriş",
       "audio": "giris.mp3",
       "choices": [
         {
-          "text": "",
+          "text": "girişş sol",
           "audio": "giris-sol.mp3",
           "next": "yeni-sahne"
         },
         {
-          "text": "",
+          "text": "giriş sağ",
           "audio": "giris-sag.mp3",
           "next": "yeni-sahne-2"
         }
       ]
     },
     "yeni-sahne": {
-      "text": "",
+      "text": "yeni sahne",
       "audio": "yeni-sahne.mp3",
       "choices": [
         {
-          "text": "",
-          "audio": "",
-          "next": ""
+          "text": "yeni sahne sol",
+          "audio": "yeni-sahne-sol.mp3",
+          "next": "yeni-sahne-3"
         },
         {
-          "text": "",
-          "audio": "",
-          "next": ""
+          "text": "yeni sahne sağ",
+          "audio": "yeni-sahne-sag.mp3",
+          "next": "yeni-sahne-3"
         }
       ]
     },
     "yeni-sahne-2": {
-      "text": "",
+      "text": "yeni sahne 2",
       "audio": "yeni-sahne-2.mp3",
       "choices": [
         {
-          "text": "",
-          "audio": "",
-          "next": ""
+          "text": "yeni sahne sol 2",
+          "audio": "yeni-sahne-2-sol.mp3",
+          "next": "yeni-sahne-3"
         },
         {
-          "text": "",
-          "audio": "",
-          "next": ""
+          "text": "yeni sahne sağ 2",
+          "audio": "yeni-sahne-2-sag.mp3",
+          "next": "yeni-sahne-3"
         }
       ]
+    },
+    "yeni-sahne-3": {
+      "text": "yeni sahne 3",
+      "audio": "yeni-sahne-3.mp3",
+      "choices": [],
+      "ending": true
     }
   },
   "layout": {
@@ -66,6 +72,10 @@
     "yeni-sahne-2": {
       "x": 240,
       "y": 220
+    },
+    "yeni-sahne-3": {
+      "x": 0,
+      "y": 460
     }
   }
 }
