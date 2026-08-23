@@ -12,11 +12,43 @@
         {
           "text": "",
           "audio": "giris-sol.mp3",
-          "next": ""
+          "next": "yeni-sahne"
         },
         {
           "text": "",
           "audio": "giris-sag.mp3",
+          "next": "yeni-sahne-2"
+        }
+      ]
+    },
+    "yeni-sahne": {
+      "text": "",
+      "audio": "yeni-sahne.mp3",
+      "choices": [
+        {
+          "text": "",
+          "audio": "",
+          "next": ""
+        },
+        {
+          "text": "",
+          "audio": "",
+          "next": ""
+        }
+      ]
+    },
+    "yeni-sahne-2": {
+      "text": "",
+      "audio": "yeni-sahne-2.mp3",
+      "choices": [
+        {
+          "text": "",
+          "audio": "",
+          "next": ""
+        },
+        {
+          "text": "",
+          "audio": "",
           "next": ""
         }
       ]
@@ -26,6 +58,14 @@
     "giris": {
       "x": 0,
       "y": 0
+    },
+    "yeni-sahne": {
+      "x": -240,
+      "y": 240
+    },
+    "yeni-sahne-2": {
+      "x": 240,
+      "y": 220
     }
   }
 }
