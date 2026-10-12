@@ -214,6 +214,14 @@
         if (attempt && typeof attempt.catch === 'function') {
           attempt.catch(function (e) {
             if (token !== self._token) return;
+            // Dosya mevcut ama tarayıcı oynatmayı engelledi: seslendirme yerine
+            // tarayıcı sesi okumasın, sessizce devam et.
+            if (e && e.name === 'NotAllowedError') {
+              cleanup();
+              if (self.onError) self.onError(file, e);
+              resolve('error');
+              return;
+            }
             handleFallback(e);
           });
         }

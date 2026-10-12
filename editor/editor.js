@@ -215,6 +215,7 @@
             el.serverStatusTag.classList.add('is-connected');
           }
           if (el.serverStatusText) el.serverStatusText.textContent = 'Doğrudan Kayıt Aktif';
+          refreshAudioListFromServer();
         }
       })
       .catch(function () {
@@ -274,6 +275,58 @@
         markClean('story.json indirildi.');
         showToast('Yerel sunucuya ulaşılamadı, story.json indirildi. Dosyayı data/ klasörüne kopyalayın.', 'info');
         if (el.saveModal) el.saveModal.hidden = false;
+      });
+  }
+
+  /** Sunucudaki audio/ klasörünün içeriğini okuyup ses raporunu günceller. */
+  function refreshAudioListFromServer() {
+    fetch('/api/audio-list')
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok) return;
+        audioFilesOnDisk = new Set(data.files.map(function (f) { return f.toLowerCase(); }));
+        renderAudioReport();
+      })
+      .catch(function () { /* yoksay */ });
+  }
+
+  /**
+   * Seçilen seslendirme dosyasını projedeki audio/ klasörüne kaydeder.
+   * Dosya, sahnenin/seçeneğin ses adıyla (ör. giris.mp3) kaydedilir; uzantı
+   * seçilen dosyanınki olur. Oyun yalnızca audio/ klasöründeki dosyaları
+   * çalabildiği için bu adım olmadan oyun metni tarayıcı sesiyle okur.
+   *
+   * @param {File} file
+   * @param {string} slotName Hikayedeki mevcut/beklenen ses adı
+   * @returns {Promise<string>} audio/ içindeki kayıtlı dosya adı
+   */
+  function uploadAudioFile(file, slotName) {
+    var extMatch = /\.(mp3|ogg|wav|m4a)$/i.exec(file.name);
+    var ext = extMatch ? extMatch[0].toLowerCase() : '.mp3';
+    var base = slugify((slotName || file.name).replace(/\.[^.]+$/, '')) || slugify(file.name.replace(/\.[^.]+$/, '')) || 'ses';
+    var name = base + ext;
+
+    if (!isServerConnected) {
+      showToast('Yerel sunucu kapalı: <strong>' + escapeHtml(file.name) + '</strong> oyuna kaydedilemedi. ' +
+        'Dosyayı elle <strong>audio/</strong> klasörüne kopyalayın (baslat.bat ile açarsanız otomatik kaydedilir).', 'error');
+      return Promise.resolve(file.name);
+    }
+
+    return fetch('/api/upload-audio?name=' + encodeURIComponent(name), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (!data || !data.ok) throw new Error((data && data.error) || 'Bilinmeyen hata');
+        if (audioFilesOnDisk) audioFilesOnDisk.add(data.file.toLowerCase());
+        showToast('Seslendirme <strong>audio/' + escapeHtml(data.file) + '</strong> olarak kaydedildi. Oyun artık bu sesi çalacak.', 'success');
+        return data.file;
+      })
+      .catch(function (err) {
+        showToast('Ses dosyası kaydedilemedi: ' + escapeHtml(err.message), 'error');
+        throw err;
       });
   }
 
@@ -638,14 +691,18 @@
     filePickerInput.hidden = true;
     filePickerInput.addEventListener('change', function () {
       var file = filePickerInput.files && filePickerInput.files[0];
+      filePickerInput.value = '';
       if (!file) return;
-      localAudioBlobs[file.name] = URL.createObjectURL(file);
-      choice.audio = file.name;
-      audioInput.value = file.name;
-      btnPlayChoiceAudio.hidden = false;
-      markDirty();
-      renderIssues();
-      renderAudioReport();
+      var slotName = choice.audio || audioInput.placeholder;
+      uploadAudioFile(file, slotName).then(function (savedName) {
+        localAudioBlobs[savedName] = URL.createObjectURL(file);
+        choice.audio = savedName;
+        audioInput.value = savedName;
+        btnPlayChoiceAudio.hidden = false;
+        markDirty();
+        renderIssues();
+        renderAudioReport();
+      }).catch(function () { /* uyarı uploadAudioFile içinde gösterildi */ });
     });
     filePickerLabel.appendChild(filePickerInput);
 
@@ -830,16 +887,22 @@
   el.sceneAudioFile.addEventListener('change', function () {
     if (!selectedId || !story.nodes[selectedId]) return;
     var file = el.sceneAudioFile.files && el.sceneAudioFile.files[0];
+    el.sceneAudioFile.value = '';
     if (!file) return;
 
-    localAudioBlobs[file.name] = URL.createObjectURL(file);
-    story.nodes[selectedId].audio = file.name;
-    el.nodeAudio.value = file.name;
-    el.btnPlaySceneAudio.hidden = false;
-
-    markDirty();
-    renderAll();
-    el.sceneAudioFile.value = '';
+    var nodeId = selectedId;
+    var slotName = story.nodes[nodeId].audio || (nodeId + '.mp3');
+    uploadAudioFile(file, slotName).then(function (savedName) {
+      if (!story.nodes[nodeId]) return;
+      localAudioBlobs[savedName] = URL.createObjectURL(file);
+      story.nodes[nodeId].audio = savedName;
+      if (selectedId === nodeId) {
+        el.nodeAudio.value = savedName;
+        el.btnPlaySceneAudio.hidden = false;
+      }
+      markDirty();
+      renderAll();
+    }).catch(function () { /* uyarı uploadAudioFile içinde gösterildi */ });
   });
 
   el.btnPlaySceneAudio.addEventListener('click', function () {

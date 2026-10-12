@@ -10,8 +10,10 @@ Böylece dosya indirme, kopyalama veya klasör taşıma işlemlerine gerek kalma
 import http.server
 import json
 import os
+import re
 import sys
 from datetime import datetime
+from urllib.parse import urlparse, parse_qs
 
 # Windows konsollarında UTF-8 karakter uyumluluğu
 if sys.platform == 'win32':
@@ -34,6 +36,10 @@ PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(PROJECT_ROOT, 'data')
 STORY_FILE = os.path.join(DATA_DIR, 'story.json')
 BACKUP_DIR = os.path.join(DATA_DIR, 'backups')
+AUDIO_DIR = os.path.join(PROJECT_ROOT, 'audio')
+
+AUDIO_NAME_RE = re.compile(r'^[a-z0-9][a-z0-9._-]*\.(mp3|ogg|wav|m4a)$')
+MAX_AUDIO_BYTES = 50 * 1024 * 1024  # 50 MB
 
 
 class StoryServerHandler(http.server.SimpleHTTPRequestHandler):
@@ -67,10 +73,23 @@ class StoryServerHandler(http.server.SimpleHTTPRequestHandler):
             self.send_json_response({'ok': True, 'files': sorted(files)})
             return
 
+        if self.path == '/api/audio-list':
+            files = []
+            if os.path.exists(AUDIO_DIR):
+                for f in os.listdir(AUDIO_DIR):
+                    if AUDIO_NAME_RE.match(f.lower()):
+                        files.append(f)
+            self.send_json_response({'ok': True, 'files': sorted(files)})
+            return
+
         # Normal statik dosya sunumu
         super().do_GET()
 
     def do_POST(self):
+        if urlparse(self.path).path == '/api/upload-audio':
+            self.handle_audio_upload()
+            return
+
         if self.path in ('/api/save-story', '/api/save-active'):
             try:
                 content_length = int(self.headers.get('Content-Length', 0))
@@ -125,6 +144,41 @@ class StoryServerHandler(http.server.SimpleHTTPRequestHandler):
 
         self.send_response(404)
         self.end_headers()
+
+    def handle_audio_upload(self):
+        """Editörde seçilen seslendirme dosyasını projedeki audio/ klasörüne yazar."""
+        try:
+            query = parse_qs(urlparse(self.path).query)
+            name = os.path.basename((query.get('name') or [''])[0]).strip().lower()
+            if not AUDIO_NAME_RE.match(name):
+                self.send_json_response({'ok': False, 'error': 'Gecersiz ses dosyasi adi: ' + name}, status=400)
+                return
+
+            content_length = int(self.headers.get('Content-Length', 0))
+            if content_length <= 0:
+                self.send_json_response({'ok': False, 'error': 'Bos dosya gonderildi.'}, status=400)
+                return
+            if content_length > MAX_AUDIO_BYTES:
+                self.send_json_response({'ok': False, 'error': 'Dosya cok buyuk (en fazla 50 MB).'}, status=413)
+                return
+
+            body = self.rfile.read(content_length)
+            os.makedirs(AUDIO_DIR, exist_ok=True)
+            with open(os.path.join(AUDIO_DIR, name), 'wb') as f:
+                f.write(body)
+
+            try:
+                print(f"[{datetime.now().strftime('%H:%M:%S')}] [SES KAYDEDILDI] audio/{name}")
+            except Exception:
+                pass
+
+            self.send_json_response({'ok': True, 'file': name})
+        except Exception as e:
+            try:
+                print(f"[Hata] Ses dosyasi kaydedilemedi: {e}")
+            except Exception:
+                pass
+            self.send_json_response({'ok': False, 'error': str(e)}, status=500)
 
     def send_json_response(self, data, status=200):
         body = json.dumps(data, ensure_ascii=False).encode('utf-8')

@@ -413,8 +413,9 @@
 
   function init() {
     audio = new global.AudioPlayer('audio/');
-    audio.onError = function (file) {
-      console.warn('Ses dosyası çalınamadı:', file);
+    audio.onError = function (file, err) {
+      console.warn('Ses dosyası çalınamadı: ' + audio.resolve(file) +
+        ' — dosya audio/ klasöründe yoksa metin tarayıcı sesiyle okunur.', err);
     };
 
     input = new global.GameInput({
