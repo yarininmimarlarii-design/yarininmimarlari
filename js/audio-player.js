@@ -28,7 +28,7 @@
 
     this._ctx = null;
     this._unlocked = false;
-    this._cache = Object.create(null);
+    this._cache = [];
     this.onError = null; // function(file, error)
     this.ttsEnabled = true; // MP3 yoksa metni seslendir
   }
@@ -72,14 +72,27 @@
     return this.basePath + file;
   };
 
+  /**
+   * Önden indirilen en fazla dosya sayısı. Tarayıcılar sayfa başına medya
+   * oynatıcı sayısını sınırlar (Chrome: mobilde ~40); uzun hikayede eskileri
+   * bırakmazsak yeni sesler bir noktadan sonra çalınamaz.
+   */
+  var MAX_PRELOADED = 8;
+
   /** Bir dosyayı önden indirmeye başlar; sonucu beklemez. */
   AudioPlayer.prototype.preload = function (file) {
     var url = this.resolve(file);
-    if (!url || this._cache[url]) return;
+    if (!url || this._cache.some(function (c) { return c.url === url; })) return;
     var a = new Audio();
     a.preload = 'auto';
     a.src = url;
-    this._cache[url] = a;
+    this._cache.push({ url: url, el: a });
+
+    while (this._cache.length > MAX_PRELOADED) {
+      var old = this._cache.shift().el;
+      old.removeAttribute('src');
+      old.load(); // indirmeyi keser ve oynatıcıyı serbest bırakır
+    }
   };
 
   /**

@@ -137,6 +137,17 @@
   }
 
   /**
+   * İki seçeneği de aynı yere giden ve aynı şeyi söyleyen ("Devam et" / "Devam et")
+   * sahne. Ortada gerçek bir karar yoktur; oyun sormadan sonraki sahneye geçer.
+   */
+  function isLinear(node) {
+    if (isEnding(node) || node.choices.length !== CHOICE_COUNT) return false;
+    var a = node.choices[0], b = node.choices[1];
+    if (!a || !b || !a.next || a.next !== b.next) return false;
+    return (a.text || '').trim().toLowerCase() === (b.text || '').trim().toLowerCase();
+  }
+
+  /**
    * `startNode`'dan yürüyerek erişilebilen düğüm id'lerini döndürür.
    * @returns {Set<string>}
    */
@@ -230,7 +241,8 @@
         if (!choice.text || !choice.text.trim()) {
           warn(id, where + ' için metin girilmemiş.');
         }
-        if (!choice.audio || !choice.audio.trim()) {
+        // Tek yollu sahnede seçenekler seslendirilmez, dosya da gerekmez.
+        if (!isLinear(node) && (!choice.audio || !choice.audio.trim())) {
           err(id, where + ' için ses dosyası adı girilmemiş.');
         }
         if (!choice.next || !choice.next.trim()) {
@@ -283,8 +295,11 @@
         var node = story.nodes[id];
         if (!node) return;
         add(node.audio, node.text, id, 'sahne');
-        (node.choices || []).forEach(function (choice) {
-          if (choice) add(choice.audio, choice.text, id, 'seçenek');
+        if (isLinear(node)) return;
+        (node.choices || []).forEach(function (choice, i) {
+          if (!choice) return;
+          add(choice.introAudio, 'Seçim ' + (i === 0 ? 'A' : 'B'), id, 'duyuru');
+          add(choice.audio, choice.text, id, 'seçenek');
         });
       });
     }
@@ -302,6 +317,7 @@
     createEmptyNode: createEmptyNode,
     createEmptyChoice: createEmptyChoice,
     isEnding: isEnding,
+    isLinear: isLinear,
     reachableNodes: reachableNodes,
     validateStory: validateStory,
     collectAudioEntries: collectAudioEntries

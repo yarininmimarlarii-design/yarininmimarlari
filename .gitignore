@@ -122,3 +122,9 @@ logs/
 data/backups/
 *.backup.json
 
+# ==========================================
+# Ham ses kayıtları ve senaryo (oyun yalnızca audio/*.mp3 dosyalarını kullanır)
+# ==========================================
+audio/*/
+audio/*.docx
+audio/Rehber.txt

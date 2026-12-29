@@ -2,19 +2,28 @@
  * Oyun arayüzü.
  *
  * Tasarım ilkeleri:
- *  - Dokunma hedefleri devasa: ekranın sol yarısı ve sağ yarısı.
- *  - Yüksek kontrast (siyah zemin / sarı-beyaz yazı) — az gören kullanıcılar için.
- *  - Animasyon minimum; yanıp sönen hiçbir şey yok.
+ *  - Dokunma hedefleri devasa ve hep aynı yerde: üstte sol/sağ yarı, en altta geri.
+ *    Sahne metni ne kadar uzun olursa olsun bölgeler kaymaz.
+ *  - Yazılar koyu düz zemin üstünde, yüksek kontrastlı — az gören kullanıcılar için.
+ *  - Çizimler (js/scenes.js) süstür; yazının altına girmez.
+ *  - Hareket yavaş ve az; yanıp sönen hiçbir şey yok.
  */
 
 :root {
-  --bg: #000000;
-  --fg: #ffffff;
-  --accent: #ffd400;
-  --left: #10344f;
-  --right: #3d1f4d;
-  --selected: #1f6f3f;
-  --divider: #ffffff;
+  --ink: #07141b;
+  --ink-2: #0f2530;
+  --paper: #fff4d6;
+  --signal: #ffd400;
+  --left: #0b4a5a;
+  --right: #7a2a14;
+  --text-h: 30vh;
+  --back-h: max(11vh, 60px);
+  --display: "Grenze Gotisch", Georgia, serif;
+  --body: "Atkinson Hyperlegible Next", system-ui, "Segoe UI", sans-serif;
+}
+
+@supports (height: 1dvh) {
+  :root { --text-h: 30dvh; --back-h: max(11dvh, 60px); }
 }
 
 * { box-sizing: border-box; }
@@ -27,14 +36,16 @@ html, body {
   padding: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--body);
   /* Çift dokunuşla zoom ve kaydırmayı kapat: parmak gezinirken sayfa oynamasın. */
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
+
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 
 /* Ekranda görünmez ama ekran okuyucunun okuduğu içerik. */
 .sr-only {
@@ -46,6 +57,51 @@ html, body {
   white-space: nowrap;
   border: 0;
 }
+
+/* --- Çizim sahnesi -------------------------------------------------------- */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+.stage.is-docked { bottom: calc(var(--text-h) + var(--back-h)); }
+
+.stage__scene,
+.stage__figure {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 800ms ease, transform 800ms cubic-bezier(.2, .7, .2, 1);
+}
+
+.stage__figure { transform: translateY(5%); transition-duration: 450ms; z-index: 1; }
+.stage__scene.is-shown { opacity: 1; }
+.stage__figure.is-shown { opacity: 1; transform: none; }
+.stage svg { display: block; width: 100%; height: 100%; }
+
+/* Kutuyu kaplar; yatık ekranda üstten ve alttan dengeli kırpılır. */
+.stage .stage__scene svg {
+  position: absolute;
+  top: 62%;
+  left: 50%;
+  translate: -50% -62%;
+  width: max(100cqw, 177.8cqh);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  transform-origin: 50% 70%;
+  animation: approach 45s ease-in-out infinite alternate;
+}
+
+@keyframes approach { to { transform: scale(1.07); } }
+
+/* Nabız gibi atan ışık: yalnızca hikayede anlamı olan yerlerde. */
+.stage__scene--kapak .breathe,
+.stage__scene--agac .breathe { animation: breathe 5s ease-in-out infinite alternate; }
+
+@keyframes breathe { from { opacity: .45; } to { opacity: 1; } }
 
 /* --- Karşılama ekranı ----------------------------------------------------- */
 
@@ -61,27 +117,70 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 1.5rem;
-  border: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-  cursor: pointer;
-  padding: 2rem;
+  padding: max(5vh, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  background: linear-gradient(#06151fcc, #06151f00 45%);
   text-align: center;
 }
 
 .welcome__title {
-  font-size: clamp(2rem, 8vw, 4.5rem);
-  font-weight: 800;
-  color: var(--accent);
-  line-height: 1.1;
+  font-family: var(--display);
+  font-size: min(21vw, 14vh);
+  font-weight: 700;
+  line-height: .82;
+  color: var(--paper);
+  text-shadow: 0 3px 0 #06151f, 0 0 30px #06151f;
+}
+
+.welcome__title span { display: block; }
+
+.welcome__lead {
+  margin-top: 1.1rem;
+  max-width: 24ch;
+  text-wrap: balance;
+  font-size: clamp(1.15rem, 2.6vh, 1.6rem);
+  font-weight: 600;
+  line-height: 1.3;
+  text-shadow: 0 1px 8px #06151f, 0 0 2px #06151f;
 }
 
 .welcome__hint {
-  font-size: clamp(1.1rem, 4vw, 2rem);
-  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  width: 100%;
+  max-width: 34rem;
+  margin-top: auto;
+  padding: 1.15rem 1.25rem;
+  border-radius: 14px;
+  background: var(--signal);
+  color: #101010;
+  font-size: clamp(1.2rem, 4.6vw, 1.7rem);
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.welcome__hint svg { width: 1em; height: 1em; flex-shrink: 0; }
+
+.welcome__button:focus-visible { outline: 6px solid var(--signal); outline-offset: -6px; }
+
+/* Geniş ekranda başlık solda, kemer ortada kalır. */
+@media (min-aspect-ratio: 5/4) {
+  .welcome__button {
+    align-items: flex-start;
+    justify-content: center;
+    padding-left: 5vw;
+    background: linear-gradient(90deg, #06151fe6, #06151f00 48%);
+    text-align: left;
+  }
+  .welcome__title { font-size: min(8.8vw, 26vh); }
+  .welcome__lead { font-size: clamp(1rem, 1.7vw, 1.75rem); }
+  .welcome__hint {
+    width: auto;
+    margin-top: 5vh;
+    padding: 1rem 1.6rem;
+    font-size: clamp(1.05rem, 1.7vw, 1.6rem);
+  }
 }
 
 /* --- Oyun ekranı ---------------------------------------------------------- */
@@ -89,111 +188,177 @@ html, body {
 .game {
   position: fixed;
   inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
 }
 
-/* Sahne metni: gören eşlikçi (öğretmen, veli) için. Sesin yazılı karşılığı. */
-.scene-text {
-  margin: 0;
-  padding: 1rem 1.25rem;
-  padding-top: max(1rem, env(safe-area-inset-top));
-  font-size: clamp(0.95rem, 2.2vw, 1.35rem);
-  line-height: 1.5;
-  max-height: 22vh;
-  overflow-y: auto;
-  color: #d8d8d8;
-  border-bottom: 2px solid #333;
-}
-
 .choices {
+  position: relative;
   flex: 1;
   display: flex;
   min-height: 0;
 }
 
+/* Üst köşelerdeki bilgi: hangi bölüm, neredeyiz. */
+.place,
+.skip-hint {
+  position: absolute;
+  z-index: 2;
+  top: max(.75rem, env(safe-area-inset-top));
+  padding: .4rem .75rem;
+  border-radius: 8px;
+  background: #07141be0;
+  font-size: clamp(.95rem, 2vh, 1.15rem);
+  font-weight: 650;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.place { left: .75rem; }
+.place:empty { display: none; }
+.skip-hint { right: .75rem; }
+.game:not([data-state="NARRATING"]) .skip-hint { display: none; }
+
 .choice {
-  flex: 1;
+  flex: 1 1 50%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 0;
-  color: var(--fg);
-  font: inherit;
+  gap: .7rem;
+  padding: 3.5rem 1rem 1rem;
   text-align: center;
-  cursor: pointer;
-  transition: background-color 120ms linear;
+  transition: background-color 200ms linear;
 }
 
-.choice--left  { background: var(--left);  border-right: 4px solid var(--divider); }
-.choice--right { background: var(--right); }
+.choice--left  { background: var(--left); border-right: 2px solid var(--ink); }
+.choice--right { background: var(--right); border-left: 2px solid var(--ink); }
 
 .choice__side {
-  font-size: clamp(0.9rem, 2.5vw, 1.25rem);
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: clamp(1.05rem, 2.6vh, 1.5rem);
+  font-weight: 750;
+  color: var(--signal);
 }
 
 .choice__text {
-  font-size: clamp(1.25rem, 4.5vw, 2.5rem);
+  font-size: clamp(1.1rem, min(4.6vw, 4.4vh), 2.3rem);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.22;
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
+
+/* Anlatım sürerken (ve tek yollu sahnelerde) resim görünür; alan yine dokunulabilir. */
+.game[data-state="NARRATING"] .choice,
+.game.is-linear .choice { background: transparent; border-color: transparent; }
+
+.game[data-state="NARRATING"] .choice > span,
+.game.is-linear .choice > span { opacity: 0; }
 
 /* Bir kez dokunulmuş, onay bekleyen seçenek. */
-.choice.is-selected {
-  background: var(--selected);
-  outline: 6px solid var(--accent);
-  outline-offset: -6px;
+.game .choice.is-selected { background: var(--signal); color: #101010; }
+.choice.is-selected .choice__side { color: #101010; }
+.choice.is-selected::after {
+  content: "Onaylamak için tekrar dokun";
+  padding: .45rem .8rem;
+  border-radius: 8px;
+  background: #101010;
+  color: var(--signal);
+  font-size: clamp(.95rem, 2.2vh, 1.2rem);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-/* Ses çalarken seçenekler henüz aktif değil — görsel olarak sönük. */
-.choice.is-waiting {
-  opacity: 0.45;
+.choice:focus-visible { outline: 6px solid var(--signal); outline-offset: -6px; }
+.choice.is-selected:focus-visible { outline-color: #101010; }
+
+/* --- Sahne metni ---------------------------------------------------------- */
+/* Gören eşlikçi (öğretmen, veli) için sesin yazılı karşılığı. */
+
+.caption {
+  position: relative;
+  flex: 0 0 var(--text-h);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ink);
 }
 
-.choice:focus-visible {
-  outline: 6px solid var(--accent);
-  outline-offset: -6px;
+.progress {
+  flex: none;
+  height: 5px;
+  background: #24404c;
 }
 
-/* Son sahnede iki taraf da "baştan başla" olur. */
-.game.is-ending .choice--left,
-.game.is-ending .choice--right {
-  background: #2a2a2a;
+.progress__bar {
+  height: 100%;
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.speaker {
+  flex: none;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 46rem;
+  padding: .8rem 1.25rem 0;
+  color: var(--signal);
+  font-size: clamp(1.1rem, 2.6vh, 1.4rem);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.speaker:empty { display: none; }
+
+.scene-text {
+  flex: 1;
+  min-height: 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 46rem;
+  padding: .7rem 1.25rem 1rem;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-color: #4b6a77 transparent;
+  font-size: clamp(1.1rem, 2.5vh, 1.4rem);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+/* Kısa replikler büyük yazılır. */
+.is-short .scene-text { font-size: clamp(1.35rem, 3.6vh, 2.1rem); font-weight: 600; line-height: 1.35; }
+
+/* "Bölüm 2" gibi başlık sahneleri */
+.is-title .scene-text {
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: min(17vw, 13vh);
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* --- Geri şeridi ---------------------------------------------------------- */
 
 .back-zone {
-  height: 12vh;
-  min-height: 64px;
-  flex-shrink: 0;
-  border: 0;
-  border-top: 4px solid var(--divider);
-  background: #1a1a1a;
-  color: #cccccc;
-  font: inherit;
-  font-size: clamp(0.9rem, 2.5vw, 1.2rem);
-  font-weight: 600;
-  cursor: pointer;
+  flex: 0 0 var(--back-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  background: var(--ink-2);
+  border-top: 2px solid #35525f;
+  font-size: clamp(1.05rem, 2.4vh, 1.3rem);
+  font-weight: 650;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.back-zone:focus-visible {
-  outline: 6px solid var(--accent);
-  outline-offset: -6px;
-}
-
-.back-zone[disabled] {
-  opacity: 0.35;
-  cursor: default;
-}
+.back-zone svg { width: 1.2em; height: 1.2em; }
+.back-zone:focus-visible { outline: 6px solid var(--signal); outline-offset: -6px; }
+.back-zone[disabled] { color: #7d929b; cursor: default; }
 
 /* --- Ölümcül hata -------------------------------------------------------- */
 
@@ -212,6 +377,20 @@ html, body {
   text-align: center;
 }
 
+/* Masaüstü: metin alanı kısalır, yazı büyür. */
+@media (min-aspect-ratio: 5/4) and (min-height: 600px) {
+  :root { --text-h: 26vh; }
+  .speaker, .scene-text { max-width: 58rem; }
+  .scene-text { font-size: clamp(1.25rem, 2.9vh, 1.75rem); }
+}
+
+/* Yatık telefon: yükseklik az, boşluklar kısılır. */
+@media (max-height: 480px) {
+  .choice { padding-top: 2.6rem; gap: .3rem; }
+  .speaker { padding-top: .4rem; }
+  .scene-text { padding-top: .3rem; padding-bottom: .4rem; line-height: 1.4; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }

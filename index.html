@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="description" content="Görme engelli çocuklar için sesli, seçimli hikaye oyunu.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#07141b">
   <title>Yarının Mimarları — Sesli Hikaye</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -13,18 +15,26 @@
   <!-- Ekran okuyucuya sahne metinleri ve durum bildirimleri buradan duyurulur. -->
   <div id="announcer" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
+  <!-- Mekan ve karakter çizimleri (js/scenes.js). Süs; ekran okuyucudan gizli. -->
+  <div id="stage" class="stage" aria-hidden="true"></div>
+
   <!-- Autoplay kilidini açan karşılama ekranı. İlk dokunuşa kadar üstte durur. -->
   <div id="welcome" class="welcome">
     <button type="button" id="welcome-button" class="welcome__button">
-      <span class="welcome__title">Yarının Mimarları</span>
-      <span class="welcome__hint">Başlamak için ekrana dokun</span>
+      <span class="welcome__title"><span>Yarının</span> <span>Mimarları</span></span>
+      <span class="welcome__lead">Kararları senin verdiğin sesli bir hikaye</span>
+      <span class="welcome__hint">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2l14 8-14 8z" fill="currentColor"/></svg>
+        Başlamak için ekrana dokun
+      </span>
     </button>
   </div>
 
   <main id="game" class="game" hidden>
-    <p id="scene-text" class="scene-text"></p>
-
     <div class="choices">
+      <span id="place" class="place"></span>
+      <span class="skip-hint" aria-hidden="true">Atlamak için dokun</span>
+
       <button type="button" id="choice-left" class="choice choice--left" aria-keyshortcuts="ArrowLeft">
         <span class="choice__side">Sol</span>
         <span class="choice__text" id="choice-left-text"></span>
@@ -36,8 +46,15 @@
       </button>
     </div>
 
+    <div class="caption">
+      <div class="progress" aria-hidden="true"><div id="progress-bar" class="progress__bar"></div></div>
+      <div id="speaker" class="speaker"></div>
+      <p id="scene-text" class="scene-text"></p>
+    </div>
+
     <button type="button" id="back-zone" class="back-zone" aria-keyshortcuts="Backspace">
-      Geri — bir önceki sahne
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 3L2 10l7 7M2.5 10H18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Geri: bir önceki sahne
     </button>
   </main>
 
@@ -45,6 +62,7 @@
 
   <script src="js/story-schema.js"></script>
   <script src="js/audio-player.js"></script>
+  <script src="js/scenes.js"></script>
   <script src="js/input.js"></script>
   <script src="js/game.js"></script>
 </body>

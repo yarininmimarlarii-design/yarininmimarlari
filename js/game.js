@@ -8,6 +8,9 @@
  *   CONFIRMING bir seçenek işaretlendi, aynı tarafa ikinci dokunuş onaylıyor
  *   ENDING     hikaye bitti, dokunmak baştan başlatır
  *
+ * Gerçek bir seçim sunmayan (tek yollu) sahneler, sesi bitince kendiliğinden
+ * sonraki sahneye geçer; dokunmak sahneyi atlar.
+ *
  * "İki dokunuş" kuralı bilerek böyle: görme engelli kullanıcı ekrana bakmadan
  * dokunur; ilk dokunuş "burada ne var?" sorusudur, ikincisi karardır.
  */
@@ -29,6 +32,10 @@
     welcome: document.getElementById('welcome'),
     welcomeButton: document.getElementById('welcome-button'),
     game: document.getElementById('game'),
+    stage: document.getElementById('stage'),
+    place: document.getElementById('place'),
+    speaker: document.getElementById('speaker'),
+    progressBar: document.getElementById('progress-bar'),
     sceneText: document.getElementById('scene-text'),
     left: document.getElementById('choice-left'),
     right: document.getElementById('choice-right'),
@@ -41,6 +48,8 @@
   var story = null;
   var audio = null;
   var input = null;
+  var stage = null;
+  var textScrolledByUser = false;
 
   var state = 'IDLE';
   var currentNode = null;   // gerçek düğüm ya da sanal soru düğümü
@@ -104,10 +113,22 @@
     var choices = currentNode.choices || [];
     var ending = S.isEnding(currentNode);
 
-    dom.sceneText.textContent = currentNode.text || '';
-    dom.game.classList.toggle('is-ending', ending);
+    var text = (currentNode.text || '').trim();
+    dom.sceneText.textContent = text;
+    dom.sceneText.scrollTop = 0;
+    textScrolledByUser = false;
+    setProgress(0);
 
-    if (ending) {
+    dom.game.classList.toggle('is-ending', ending);
+    dom.game.classList.toggle('is-linear', S.isLinear(currentNode));
+    dom.game.classList.toggle('is-title', isTitle(text));
+    dom.game.classList.toggle('is-short', text.length <= 110);
+    renderStage();
+
+    if (S.isLinear(currentNode)) {
+      setChoiceButton(dom.left, dom.leftText, 'Atla');
+      setChoiceButton(dom.right, dom.rightText, 'Atla');
+    } else if (ending) {
       setChoiceButton(dom.left, dom.leftText, 'Baştan başla');
       setChoiceButton(dom.right, dom.rightText, 'Baştan başla');
     } else {
@@ -119,12 +140,46 @@
     updateSelection();
   }
 
+  /** "Bölüm 2" gibi yalnızca başlık okuyan sahneler. */
+  function isTitle(text) {
+    return text.length <= 16 && (/bölüm/i.test(text) || currentNodeId === story.startNode);
+  }
+
+  function renderStage() {
+    var V = global.StoryScenes;
+    if (!V) return;
+    if (stage) stage.show(currentNode);
+    dom.speaker.textContent = V.speakerName(currentNode);
+    dom.place.textContent = [
+      currentNode.chapter ? 'Bölüm ' + currentNode.chapter : '',
+      V.placeName(currentNode)
+    ].filter(Boolean).join(', ');
+  }
+
+  function setProgress(ratio) {
+    dom.progressBar.style.transform = 'scaleX(' + ratio + ')';
+  }
+
+  /** Anlatım ilerledikçe çubuğu doldurur ve uzun metni sesle birlikte kaydırır. */
+  function followNarration() {
+    var el = audio.el;
+    if (state !== 'NARRATING' || !currentNode || !el.duration || !isFinite(el.duration)) return;
+    var ratio = Math.min(1, el.currentTime / el.duration);
+    setProgress(ratio);
+    if (textScrolledByUser) return;
+    var box = dom.sceneText;
+    if (box.scrollHeight > box.clientHeight) {
+      box.scrollTop = Math.max(0, ratio * box.scrollHeight - box.clientHeight * 0.45);
+    }
+  }
+
   function setChoiceButton(button, textEl, text) {
     textEl.textContent = text;
     button.setAttribute('aria-label', text);
   }
 
   function updateSelection() {
+    dom.game.setAttribute('data-state', state);
     [['left', dom.left], ['right', dom.right]].forEach(function (pair) {
       var side = pair[0], el = pair[1];
       var selected = pendingSide === side;
@@ -153,21 +208,26 @@
 
     audio.playSequence([{ file: node.audio, text: node.text }]).then(function (result) {
       if (result === 'cancelled') return;
-      promptChoices();
+      promptChoices(result);
     });
   }
 
   /** Sonraki iki sahnenin sesini önden indir — geçiş sessiz kalmasın. */
   function preloadNext(node) {
+    var linear = S.isLinear(node);
     (node.choices || []).forEach(function (choice) {
       if (!choice) return;
-      audio.preload(choice.audio);
+      if (!linear) {
+        audio.preload(choice.introAudio);
+        audio.preload(choice.audio);
+      }
       var next = story.nodes && story.nodes[choice.next];
       if (next) audio.preload(next.audio);
     });
   }
 
-  function promptChoices() {
+  /** @param {string} [result] anlatımın sonucu; 'error' ise hiçbir şey duyulmadı */
+  function promptChoices(result) {
     if (S.isEnding(currentNode)) {
       state = 'ENDING';
       updateSelection();
@@ -177,18 +237,39 @@
       return;
     }
 
+    if (S.isLinear(currentNode)) {
+      if (result === 'error') {
+        // Ses hiç çalınamadı: sahneleri sessizce art arda geçme, dokunuş bekle.
+        state = 'AWAITING';
+        updateSelection();
+        return;
+      }
+      advanceLinear();
+      return;
+    }
+
     state = 'PROMPTING';
     updateSelection();
 
-    var items = (currentNode.choices || []).map(function (c) {
-      return c ? { file: c.audio, text: c.text } : null;
-    }).filter(Boolean);
+    var items = [];
+    (currentNode.choices || []).forEach(function (c) {
+      if (!c) return;
+      // Anlatıcının "Seçim A" duyurusu; yalnızca seçenekler sıralanırken çalar.
+      if (c.introAudio) items.push({ file: c.introAudio, text: '' });
+      items.push({ file: c.audio, text: c.text });
+    });
 
     audio.playSequence(items).then(function (result) {
       if (result === 'cancelled') return;
       state = 'AWAITING';
       updateSelection();
     });
+  }
+
+  /** Tek yollu sahneden sonrakine geçer. */
+  function advanceLinear() {
+    if (currentNodeId) history.push(currentNodeId);
+    goTo(currentNode.choices[0].next);
   }
 
   function focusChoice(side) {
@@ -278,7 +359,7 @@
       { file: node.audio, text: node.text }
     ]).then(function (result) {
       if (result === 'cancelled') return;
-      promptChoices();
+      promptChoices(result);
     });
   }
 
@@ -306,7 +387,7 @@
       announce(currentNode.text);
       audio.playSequence([{ file: currentNode.audio, text: currentNode.text }]).then(function (result) {
         if (result === 'cancelled') return;
-        promptChoices();
+        promptChoices(result);
       });
     }
   }
@@ -328,6 +409,12 @@
 
     if (state === 'ENDING') {
       restart();
+      return;
+    }
+
+    // Tek yollu sahnede her dokunuş "sonrakine geç" demektir.
+    if (S.isLinear(currentNode)) {
+      skipNarration();
       return;
     }
 
@@ -389,6 +476,7 @@
   function start() {
     dom.welcome.hidden = true;
     dom.game.hidden = false;
+    dom.stage.classList.add('is-docked');
 
     var saved = loadProgress();
     if (saved) {
@@ -417,6 +505,15 @@
       console.warn('Ses dosyası çalınamadı: ' + audio.resolve(file) +
         ' — dosya audio/ klasöründe yoksa metin tarayıcı sesiyle okunur.', err);
     };
+
+    if (global.StoryScenes) {
+      stage = new global.StoryScenes.Stage(dom.stage);
+      stage.show({ scene: 'kapak' });
+    }
+    audio.el.addEventListener('timeupdate', followNarration);
+    ['wheel', 'touchmove', 'pointerdown'].forEach(function (type) {
+      dom.sceneText.addEventListener(type, function () { textScrolledByUser = true; }, { passive: true });
+    });
 
     input = new global.GameInput({
       leftButton: dom.left,
