@@ -1,9 +1,6 @@
 /**
  * Hikaye veri modeli, sabitler ve doğrulama.
  *
- * Bu dosyayı hem oyun (index.html) hem de editör (editor/index.html) yükler.
- * Doğrulama mantığı tek yerde dursun diye ayrıldı — kopyalamayın, buradan kullanın.
- *
  * Global olarak `window.StorySchema` altına yazılır (build adımı yok, modül yok).
  */
 (function (global) {
@@ -46,91 +43,6 @@
       text: 'Hikaye burada bitti. Baştan başlamak için ekrana dokun.'
     }
   };
-
-  /** Varsayılan gömülü hikaye (file:// protokolünde veya çevrimdışı fallback). */
-  var DEFAULT_STORY = {
-    schemaVersion: 1,
-    id: "yildiz-isigi-ormani",
-    title: "Yıldız Işığı Ormanı Macerası",
-    startNode: "giris",
-    audioBasePath: "audio/",
-    nodes: {
-      "giris": {
-        text: "Hoş geldin cesur kaşif! Ben Ela. Bu gece gökyüzünden Yıldız Işığı Ormanı'na parlak bir yıldız tozu düştü. Ağaçların yaprakları hafif rüzgarla fısıldaşıyor, havada tatlı çam ve vanilya kokusu var. Önümüzde iki farklı patika uzanıyor. Şimdi karar senin.",
-        audio: "giris.mp3",
-        choices: [
-          { text: "Solda: Cırcır böceklerinin şarkı söylediği Işıltılı Dere patikasına gir", audio: "giris-sol.mp3", next: "isiltili-dere" },
-          { text: "Sağda: Çıtırdayan yaprakların arasından Kadim Meşe yoluna ilerle", audio: "giris-sag.mp3", next: "kadim-mese" }
-        ]
-      },
-      "isiltili-dere": {
-        text: "Suyun şırıltısı giderek yaklaştı. Parmaklarını serin dere suyuna daldırıyorsun; suyun içinde minicik parlayan pürüzsüz çakıl taşları var, eline dokunduğunda gıdıklayıcı bir ılıklık veriyor. İleride iki seçenek bizi bekliyor.",
-        audio: "isiltili-dere.mp3",
-        choices: [
-          { text: "Solda: Sazlıkların arasındaki minik ahşap sandala bin", audio: "isiltili-dere-sol.mp3", next: "ahsap-sandal" },
-          { text: "Sağda: Suyun üzerindeki köpüklü Şelale Mağarası'na doğru yürü", audio: "isiltili-dere-sag.mp3", next: "selale-magarasi" }
-        ]
-      },
-      "ahsap-sandal": {
-        text: "Sandala bindik ve kürekleri hafifçe çektik. 'Şıp şıp' su sesleriyle sandalımız gölün ortasındaki Nilüfer Adası'na ulaştı. Gökyüzündeki tüm yıldızlar adanın etrafında dans etmeye başladı. Minik bir su samuru yanımıza gelip elini omzumuza dostça koydu. Harika bir keşif yaptın!",
-        audio: "ahsap-sandal.mp3",
-        choices: [],
-        ending: true
-      },
-      "selale-magarasi": {
-        text: "Şelalenin arkasındaki gizli mağaraya girdik. Mağaranın tavanından sarkan doğal kristaller, damlayan su damlacıklarıyla 'çın çın' tınlıyor. Sanki ormanın en güzel orkestrası çalıyor! Rüzgar yüzümüze serin damlacıklar savurdu ve mağara sıcacık altın sarısı bir ışıkla parıldadı.",
-        audio: "selale-magarasi.mp3",
-        choices: [],
-        ending: true
-      },
-      "kadim-mese": {
-        text: "Yüzyıllık dev Meşe Ağacı'nın yanına geldik. Elini uzatıp ağacın kalın, pürüzlü gövdesine dokunuyorsun. Ağacın dallarında tatlı bir baykuş 'huuu huuu' diye ötüyor. Önümüzde iki özel seçenek belirdi.",
-        audio: "kadim-mese.mp3",
-        choices: [
-          { text: "Solda: Baykuşun koruduğu gümüş feneri yak", audio: "kadim-mese-sol.mp3", next: "sihirli-fener" },
-          { text: "Sağda: Ağacın altındaki sarmaşıklı Gizli Bahçe kapısını aç", audio: "kadim-mese-sag.mp3", next: "gizli-bahce" }
-        ]
-      },
-      "sihirli-fener": {
-        text: "Gümüş fenerin kapağını açtın. Fenerden gökyüzüne doğru binlerce parıltılı kelebek havalandı! Tüm orman rengarenk ışıklarla bir masala dönüştü. Baykuş kanatlarını çırparak omzumuza kondu ve teşekkür etti. Artık sen de ormanın koruyucususun!",
-        audio: "sihirli-fener.mp3",
-        choices: [],
-        ending: true
-      },
-      "gizli-bahce": {
-        text: "Sarmaşıklarla kaplı kapıyı hafifçe ittirdik. İçeride dokundukça rüzgar çanı gibi tatlı sesler çıkaran kadife çiçekler vardı. Yumuşacık çimlere oturduk. Ormanın ninni gibi gelen melodisiyle yıldızların altında huzur dolu bir yolculuğu tamamladık.",
-        audio: "gizli-bahce.mp3",
-        choices: [],
-        ending: true
-      }
-    }
-  };
-
-  /** Yeni bir hikayenin iskeleti — editörde "sıfırdan başla" için. */
-  function createEmptyStory() {
-    return {
-      schemaVersion: 1,
-      id: 'yeni-hikaye',
-      title: 'Yeni Hikaye',
-      startNode: 'giris',
-      audioBasePath: 'audio/',
-      nodes: {
-        giris: createEmptyNode()
-      }
-    };
-  }
-
-  function createEmptyNode() {
-    return {
-      text: '',
-      audio: '',
-      choices: [createEmptyChoice(), createEmptyChoice()]
-    };
-  }
-
-  function createEmptyChoice() {
-    return { text: '', audio: '', next: '' };
-  }
 
   function isEnding(node) {
     return !!node && (node.ending === true || !node.choices || node.choices.length === 0);
@@ -266,7 +178,7 @@
 
   /**
    * Hikayede geçen tüm ses dosyalarını, seslendirilecek metinleriyle listeler.
-   * Editördeki "Ses Listesi İndir" ve eksik dosya raporu bunu kullanır.
+   * Eksik ses dosyalarını bulmak için kullanılır.
    *
    * @param {object} story
    * @param {boolean} [includeUi] arayüz seslerini de ekle (varsayılan: true)
@@ -312,10 +224,6 @@
     SIDES: SIDES,
     SIDE_LABELS: SIDE_LABELS,
     UI_AUDIO: UI_AUDIO,
-    DEFAULT_STORY: DEFAULT_STORY,
-    createEmptyStory: createEmptyStory,
-    createEmptyNode: createEmptyNode,
-    createEmptyChoice: createEmptyChoice,
     isEnding: isEnding,
     isLinear: isLinear,
     reachableNodes: reachableNodes,

@@ -20,7 +20,9 @@
   var S = global.StorySchema;
 
   var STORY_URL = 'data/story.json';
-  var PREVIEW_KEY = 'yarinin-mimarlari:preview';
+  // Aynı hikayenin betik hali: index.html çift tıklanıp açıldığında (file://)
+  // tarayıcı JSON okumayı engeller, betiği engellemez.
+  var STORY_SCRIPT_URL = 'data/story.js';
   var PROGRESS_KEY = 'yarinin-mimarlari:progress:v1';
 
   // Kaydedilmiş ilerleme sorusundaki sanal seçeneklerin hedefleri.
@@ -444,33 +446,28 @@
 
   // --- Başlatma ------------------------------------------------------------
 
-  function loadStory() {
-    var params = new URLSearchParams(global.location.search);
+  function loadStoryScript() {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = STORY_SCRIPT_URL;
+      script.onload = function () {
+        if (global.STORY_DATA) resolve(global.STORY_DATA);
+        else reject(new Error('data/story.js boş.'));
+      };
+      script.onerror = function () { reject(new Error('data/story.js bulunamadı.')); };
+      document.head.appendChild(script);
+    });
+  }
 
-    if (params.get('preview') === '1') {
-      var raw = null;
-      try { raw = global.sessionStorage.getItem(PREVIEW_KEY); } catch (e) { /* yoksay */ }
-      if (raw) {
-        try {
-          return Promise.resolve(JSON.parse(raw));
-        } catch (e) {
-          return Promise.reject(new Error('Önizleme verisi bozuk.'));
-        }
-      }
-    }
+  function loadStory() {
+    if (global.location.protocol === 'file:') return loadStoryScript();
 
     return fetch(STORY_URL, { cache: 'no-cache' })
       .then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.json();
       })
-      .catch(function () {
-        // file:// protokolünde veya fetch hatasında gömülü varsayılan hikayeye düş
-        if (S && S.DEFAULT_STORY) {
-          return Promise.resolve(S.DEFAULT_STORY);
-        }
-        throw new Error('Hikaye yüklenemedi.');
-      });
+      .catch(loadStoryScript);
   }
 
   function start() {
